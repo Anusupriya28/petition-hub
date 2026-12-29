@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document History - Petition Analyzer</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Enhanced Table Container */
+        .table-container {
+            max-height: 500px; /* Adjust height as needed */
+            overflow-y: auto;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            margin-top: 20px;
+        }
+
+        .history-table {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: #fff;
+        }
+
+        .history-table th, .history-table td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        .history-table th {
+            background-color: #f8f9fa;
+            font-weight: 600;
+            color: #333;
+            position: sticky;
+            top: 0;
+            z-index: 1;
+        }
+
+        .history-table tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+
+        .history-table tr:hover {
+            background-color: #f5f8ff;
+        }
+
+        .action-btn {
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 14px;
+            margin-right: 5px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .download-btn {
+            background-color: #4CAF50;
+            color: white;
+        }
+
+        .download-btn:hover {
+            background-color: #45a049;
+        }
+
+        .view-btn {
+            background-color: #2196F3;
+            color: white;
+        }
+
+        .view-btn:hover {
+            background-color: #0b7dda;
+        }
+
+        .empty-history {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .empty-history i {
+            font-size: 48px;
+            margin-bottom: 15px;
+            color: #ddd;
+        }
+
+        /* Scrollbar Styling */
+        .table-container::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .table-container::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+
+        .table-container::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+
+        .table-container::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+
+        .user-info {
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            padding: 5px;
+            border-radius: 20px;
+            transition: background-color 0.3s;
+        }
+
+        .user-info:hover {
+            background-color: rgba(0, 0, 0, 0.1);
+        }
+
+        .profile-popup {
+            display: none;
+            position: fixed;
+            top: 60px;
+            right: 20px;
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+            min-width: 200px;
+        }
+
+        .popup-content {
+            padding: 15px;
+        }
+
+        .popup-header {
+            display: flex;
+            align-items: center;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .popup-avatar {
+            width: 40px;
+            height: 40px;
+            background-color: #3b82f6;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 10px;
+        }
+
+        .popup-avatar span {
+            color: white;
+            font-weight: bold;
+        }
+
+        .popup-user-info h3 {
+            margin: 0;
+            font-size: 16px;
+            color: var(--text-color);
+        }
+
+        .popup-menu {
+            margin-top: 10px;
+        }
+
+        .popup-menu-item {
+            display: flex;
+            align-items: center;
+            padding: 8px 12px;
+            color: var(--text-color);
+            text-decoration: none;
+            border-radius: 4px;
+            transition: background-color 0.3s;
+        }
+
+        .popup-menu-item:hover {
+            background-color: rgba(0, 0, 0, 0.1);
+        }
+
+        .popup-menu-item i {
+            margin-right: 8px;
+            width: 20px;
+        }
+
+        /* Show popup when active */
+        .profile-popup.active {
+            display: block;
+        }
+
+        /* Navigation styles */
+        .sidebar-nav ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .sidebar-nav a {
+            display: flex;
+            align-items: center;
+            padding: 12px 20px;
+            color: #1a237e;  /* Dark navy blue */
+            text-decoration: none;
+            font-weight: 500;
+            transition: background-color 0.3s;
+            border-radius: 8px;
+            margin: 4px 8px;
+        }
+
+        .sidebar-nav a:hover {
+            background-color: rgba(26, 35, 126, 0.1);  /* Light navy blue background on hover */
+        }
+
+        .sidebar-nav a i {
+            margin-right: 12px;
+            color: #1a237e;  /* Dark navy blue for icons */
+        }
+
+        .sidebar-nav li.active a {
+            background-color: rgba(26, 35, 126, 0.15);  /* Slightly darker background for active item */
+            font-weight: 600;
+        }
+
+        /* Update dark mode styles */
+        [data-theme="dark"] .sidebar-nav a {
+            color: #1a237e;  /* Keep dark navy blue in dark mode */
+        }
+
+        [data-theme="dark"] .sidebar-nav a:hover {
+            background-color: rgba(26, 35, 126, 0.1);  /* Light navy blue background on hover in dark mode */
+        }
+
+        [data-theme="dark"] .sidebar-nav a i {
+            color: #1a237e;  /* Keep dark navy blue for icons in dark mode */
+        }
+
+        [data-theme="dark"] .sidebar-nav li.active a {
+            background-color: rgba(26, 35, 126, 0.15);  /* Slightly darker background for active item in dark mode */
+        }
+
+        /* Make sure sidebar background provides good contrast */
+        .sidebar {
+            background-color: #ffffff;  /* White in light mode */
+        }
+
+        [data-theme="dark"] .sidebar {
+            background-color: #f5f5f5;  /* Light gray in dark mode for contrast */
+        }
+    </style>
+</head>
+<body class="home-body">
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-scale-balanced"></i>
+                    <span>Petition Hub</span>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+                <ul>
+                    <li><a href="{{ url_for('home') }}"><i class="fas fa-file-contract"></i> Petition Analysis</a></li>
+                    <li class="active"><a href="{{ url_for('history') }}"><i class="fas fa-history"></i> History</a></li>
+                </ul>
+            </nav>
+            <div class="sidebar-footer">
+                <a href="{{ url_for('logout') }}"><i class="fas fa-sign-out-alt"></i> Logout</a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Navigation Bar -->
+            <header class="top-header">
+                <div class="page-title">
+                    <h1>Document History</h1>
+                </div>
+                <div class="user-profile">
+                    <div class="theme-switch">
+                        <input type="checkbox" id="theme-toggle">
+                        <label for="theme-toggle">
+                            <i class="fas fa-moon"></i>
+                        </label>
+                    </div>
+                    <div class="user-info" onclick="toggleProfilePopup()">
+                        <div class="avatar">
+                            <span>{{ username[0] | upper }}</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Profile Popup -->
+            <div id="profilePopup" class="profile-popup">
+                <div class="popup-content">
+                    <div class="popup-header">
+                        <div class="popup-avatar">
+                            <span>{{ username[0] | upper }}</span>
+                        </div>
+                        <div class="popup-user-info">
+                            <h3>{{ username }}</h3>
+                        </div>
+                    </div>
+                    <div class="popup-menu">
+                        <a href="{{ url_for('logout') }}" class="popup-menu-item">
+                            <i class="fas fa-sign-out-alt"></i>
+                            <span>Logout</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dashboard Content -->
+            <div class="dashboard">
+                <div class="dashboard-header">
+                    <h2>Your Document History</h2>
+                    <p>View and download your previously analyzed documents</p>
+                </div>
+
+                {% if error %}
+                <div class="alert error-alert">
+                    <i class="fas fa-exclamation-circle"></i>
+                    <span>{{ error }}</span>
+                    <button class="close-alert"><i class="fas fa-times"></i></button>
+                </div>
+                {% endif %}
+
+                {% with messages = get_flashed_messages() %}
+                    {% if messages %}
+                        {% for message in messages %}
+                        <div class="alert info-alert">
+                            <i class="fas fa-info-circle"></i>
+                            <span>{{ message }}</span>
+                            <button class="close-alert"><i class="fas fa-times"></i></button>
+                        </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                <!-- History Table -->
+                <div class="card">
+                    <div class="card-content">
+                        {% if documents and documents|length > 0 %}
+                        <div class="table-container">
+                            <table class="history-table">
+                                <thead>
+                                    <tr>
+                                        <th>Document Name</th>
+                                        <th>Upload Date</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for doc in documents %}
+                                    <tr>
+                                        <td>{{ doc[1] }}</td>
+                                        <td>{{ doc[2] }}</td>
+                                        <td>
+                                            <a href="{{ url_for('download_document', doc_id=doc[0]) }}" class="action-btn download-btn">
+                                                <i class="fas fa-download"></i> Download
+                                            </a>
+                                            <a href="{{ url_for('view_analysis', doc_id=doc[0]) }}" class="action-btn view-btn">
+                                                <i class="fas fa-eye"></i> View Analysis
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <div class="empty-history">
+                            <i class="fas fa-folder-open"></i>
+                            <h3>No Documents Found</h3>
+                            <p>You haven't uploaded any documents for analysis yet.</p>
+                            <a href="{{ url_for('home') }}" class="btn primary-btn">
+                                <i class="fas fa-upload"></i> Upload a Document
+                            </a>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Close alert button
+        const closeButtons = document.querySelectorAll('.close-alert');
+        closeButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                this.parentElement.style.display = 'none';
+            });
+        });
+
+        function toggleProfilePopup() {
+            const popup = document.getElementById('profilePopup');
+            popup.classList.toggle('active');
+        }
+
+        // Close popup when clicking outside
+        document.addEventListener('click', function(event) {
+            const popup = document.getElementById('profilePopup');
+            const userInfo = document.querySelector('.user-info');
+            
+            if (!popup.contains(event.target) && !userInfo.contains(event.target)) {
+                popup.classList.remove('active');
+            }
+        });
+    </script>
+    <script src="{{ url_for('static', filename='theme.js') }}"></script>
+</body>
+</html>
